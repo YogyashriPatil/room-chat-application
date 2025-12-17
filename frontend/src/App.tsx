@@ -1,17 +1,46 @@
-import { useState } from 'react'
-import reactLogo from './assets/react.svg'
-import viteLogo from '/vite.svg'
-import './App.css'
-import { Input } from './components/Input'
-import { Button } from './components/Button'
 
+import { useEffect, useRef, useState } from 'react'
+import './App.css'
 function App() {
-    return <div>
-      <h1>Chat Application through The room</h1>
-      <div className='flex items-center gap-2'>
-        <Input />
-        <Button />
+    const [message, setmessage ] = useState(["hi there"])
+    const wsRef = useRef();
+    useEffect(() => {
+      const ws = new WebSocket("http://localhost:8080");
+      ws.onmessage= (event) => {
+        setmessage( m => [...m,event.data])
+      }
+      wsRef.current = ws;
+      ws.onopen = () => {
+        ws.send(JSON.stringify({
+          type:"join",
+          payload: {
+            roomId:"red"
+          }
+        }))
+      }
+    },[])
+    return <div className='h-screen bg-black '>
+      <br /> <br />
+      <div className='h-[80vh]'>
+        {message.map(message => <div className='m-8'>
+            <span className='bg-white text-black rounded p-4 m-8'>
+              {message} 
+            </span>
+          </div>)}
       </div>
+      <div className='w-full bg-white flex p-4'>
+        <input id='message' type="text" placeholder="Message ... " className="flex-1"></input>
+        <button onClick={() => {
+          const message = document.getElementById("message")?.value;
+          wsRef.current.send(JSON.stringify({
+            type:"chat",
+            payload:{
+              message:message
+            }
+          }))
+        }} className="bg-purple-600 text-white p-4">Send Message</button>
+      </div>
+      
     </div>
 }
 
